@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="light dark">
+  <title>Agent Logbook</title>
+  <link rel="icon" href="/static/icon.svg?v={{v}}" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/app.css?v={{v}}">
+  <script src="/static/i18n.js?v={{v}}" defer></script>
+  <script src="/static/app.js?v={{v}}" defer></script>
+</head>
+<body>
+  <noscript>Agent Logbook needs JavaScript.</noscript>
+
+  <!-- Login -->
+  <main id="login" class="login" hidden>
+    <div class="login-card">
+      <div class="brand brand--login"><img src="/static/icon.svg?v={{v}}" alt=""><span>Agent <b>Logbook</b></span></div>
+      <form id="f-pass" class="stack">
+        <label><span data-t="username"></span><input name="username" autocomplete="username" required autofocus></label>
+        <label><span data-t="password"></span><input name="password" type="password" autocomplete="current-password" required></label>
+        <button class="btn btn--primary" data-t="login"></button>
+      </form>
+      <form id="f-code" class="stack" hidden>
+        <div id="enroll" class="enroll" hidden>
+          <p data-t="enroll_intro"></p>
+          <img id="enroll-qr" alt="QR code">
+          <details><summary data-t="enroll_manual"></summary><code id="enroll-secret" class="secret"></code></details>
+        </div>
+        <p id="code-intro" data-t="code_intro"></p>
+        <label><span data-t="code"></span><input name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="20"></label>
+        <button class="btn btn--primary" data-t="confirm"></button>
+        <button type="button" class="btn btn--ghost" id="code-back" data-t="back"></button>
+      </form>
+      <div id="recovery" class="stack" hidden>
+        <h2 data-t="recovery_title"></h2>
+        <p data-t="recovery_intro"></p>
+        <ol id="recovery-list" class="codes"></ol>
+        <button type="button" class="btn" id="recovery-copy" data-t="copy"></button>
+        <button type="button" class="btn btn--primary" id="recovery-done" data-t="recovery_done"></button>
+      </div>
+      <p id="login-error" class="error" role="alert"></p>
+    </div>
+  </main>
+
+  <!-- App -->
+  <div id="app" class="app" hidden>
+    <aside class="side" id="side">
+      <a class="brand" href="#"><img src="/static/icon.svg?v={{v}}" alt=""><span>Agent <b>Logbook</b></span></a>
+      <nav class="nav">
+        <a class="nav-item drop" data-folder="all" href="#f=all"><span class="ic">◎</span><span data-t="all_sessions"></span><em id="count-all"></em></a>
+        <a class="nav-item drop" data-folder="inbox" href="#f=inbox"><span class="ic">⇩</span><span data-t="inbox"></span><em id="count-inbox"></em></a>
+        <a class="nav-item drop" data-folder="trash" href="#f=trash"><span class="ic">🗑</span><span data-t="trash"></span><em id="count-trash"></em></a>
+      </nav>
+      <div class="side-head drop" data-folder="root">
+        <span data-t="folders"></span>
+        <span class="side-tools">
+          <button class="icon-btn" id="expand-all" data-tip="expand_all" aria-label="expand all">⊞</button>
+          <button class="icon-btn" id="collapse-all" data-tip="collapse_all" aria-label="collapse all">⊟</button>
+          <button class="icon-btn" id="add-folder" data-tip="new_folder" aria-label="new folder">＋</button>
+        </span>
+      </div>
+      <ul class="tree" id="tree" role="tree"></ul>
+      <p class="tree-empty" id="tree-empty" data-t="no_folders" hidden></p>
+      <a class="nav-item usage-link" id="usage-link" href="#v=usage"><span class="ic">▤</span><span data-t="usage"></span></a>
+      <footer class="side-foot">
+        <span id="me" class="me"></span><span id="ver" class="ver"></span>
+        <button class="icon-btn" id="theme" aria-label="theme">◐</button>
+        <button class="icon-btn" id="lang" aria-label="language">DE</button>
+        <button class="icon-btn" id="logout" data-tip="logout" aria-label="logout">⏻</button>
+      </footer>
+    </aside>
+    <div class="side-resize" id="side-resize" role="separator" aria-orientation="vertical" data-tip="resize_side"></div>
+    <div class="scrim" id="scrim"></div>
+
+    <section class="list-pane" id="list-pane">
+      <header class="topbar">
+        <button class="icon-btn only-mobile" id="menu" aria-label="menu">☰</button>
+        <form class="search" id="search-form" role="search">
+          <span class="search-ic">⌕</span>
+          <input id="q" type="search" autocomplete="off" enterkeyhint="search">
+          <button type="button" class="icon-btn" id="q-clear" aria-label="clear" hidden>✕</button>
+        </form>
+      </header>
+      <div class="list-head">
+        <h1 id="list-title"></h1>
+        <span class="list-tools">
+          <button class="btn btn--small btn--ghost" id="select-all" hidden></button>
+          <button class="btn btn--small btn--ghost" id="empty-trash" data-t="empty_trash" hidden></button>
+        </span>
+        <label class="scope" id="scope" hidden><input type="checkbox" id="scope-folder"><span id="scope-label"></span></label>
+      </div>
+      <div class="bulk" id="bulk" hidden>
+        <span id="bulk-count"></span>
+        <button class="btn btn--small" id="bulk-move" data-t="move_to"></button>
+        <button class="btn btn--small" id="bulk-trash" data-t="to_trash"></button>
+        <button class="btn btn--small" id="bulk-restore" data-t="restore" hidden></button>
+        <button class="btn btn--small btn--danger" id="bulk-purge" data-t="purge" hidden></button>
+        <button class="btn btn--small btn--ghost" id="bulk-clear" data-t="cancel"></button>
+      </div>
+      <div class="list" id="list" aria-live="polite"></div>
+    </section>
+
+    <div class="list-resize" id="list-resize" role="separator" aria-orientation="vertical" data-tip="resize_side"></div>
+    <section class="detail-pane" id="detail-pane">
+      <div class="usage-page" id="usage-page" hidden>
+        <div class="usage-page-head">
+          <button class="icon-btn only-narrow" id="usage-back" aria-label="back">←</button>
+          <h2 data-t="usage"></h2>
+        </div>
+        <div class="usage-sections" id="usage-list"></div>
+      </div>
+      <div class="detail-empty" id="detail-empty">
+        <img src="/static/icon.svg?v={{v}}" alt="">
+        <p data-t="pick_session"></p>
+      </div>
+      <article class="detail" id="detail" hidden>
+        <header class="detail-head">
+          <button class="icon-btn only-narrow" id="back" aria-label="back">←</button>
+          <div class="detail-title">
+            <h2 id="d-title"></h2>
+            <button class="icon-btn" id="d-rename" data-tip="rename" aria-label="rename">✎</button>
+          </div>
+          <div class="badges" id="d-badges"></div>
+          <div class="actions" id="d-actions"></div>
+          <details class="facts"><summary data-t="details"></summary><dl id="d-facts"></dl></details>
+        </header>
+        <div class="transcript" id="transcript"></div>
+      </article>
+    </section>
+  </div>
+
+  <dialog id="dlg" class="dlg">
+    <form method="dialog" id="dlg-form">
+      <h3 id="dlg-title"></h3>
+      <div id="dlg-body"></div>
+      <div class="dlg-actions">
+        <button type="button" value="cancel" class="btn btn--ghost" id="dlg-cancel"></button>
+        <button value="ok" class="btn btn--primary" id="dlg-ok"></button>
+      </div>
+    </form>
+  </dialog>
+  <div class="toasts" id="toasts" role="status"></div>
+</body>
+</html>

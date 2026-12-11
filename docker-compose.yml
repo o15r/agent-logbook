@@ -1,0 +1,45 @@
+name: agent-logbook
+
+# Settings come from .env next to this file (copy .env.example).
+# The database has no published port. The app listens on 127.0.0.1 only; put a reverse proxy with TLS in front.
+
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: logbook
+      POSTGRES_USER: logbook
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U logbook -d logbook"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    image: agent-logbook
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      LOGBOOK_DATABASE_URL: postgresql://logbook:${POSTGRES_PASSWORD}@db:5432/logbook
+      LOGBOOK_SECRET_KEY: ${LOGBOOK_SECRET_KEY:?set LOGBOOK_SECRET_KEY in .env}
+      LOGBOOK_COOKIE_SECURE: ${LOGBOOK_COOKIE_SECURE:-1}
+    ports:
+      - "127.0.0.1:${LOGBOOK_PORT:-8020}:8000"
+    networks: [internal, default]
+
+networks:
+  internal:
+    internal: true
+
+volumes:
+  pgdata:

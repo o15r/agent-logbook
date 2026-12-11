@@ -1,0 +1,8 @@
+fastapi==0.121.1
+uvicorn[standard]==0.38.0
+psycopg[binary]==3.2.12
+psycopg-pool==3.2.6
+argon2-cffi==25.1.0
+pyotp==2.9.0
+segno==1.6.6
+cryptography==46.0.3

@@ -1,0 +1,30 @@
+# Local configuration and secrets – never commit
+.env
+.env.*
+!.env.example
+config.local.*
+secrets/
+
+# Real session data – never commit (use tests/fixtures with invented data)
+data/
+*.jsonl
+!tests/fixtures/**/*.jsonl
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node / web
+node_modules/
+dist/
+.astro/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+server/logbook/static/hook/
